@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logging configuration (Hito 8): every line carries the correlation id from the
+  MDC (set by CorrelationIdFilter). Pattern layout keeps logs structured and
+  greppable (key=value pairs) without adding a JSON encoder dependency; the
+  pattern itself only references level/logger/thread/MDC, so request parameters
+  or bodies can never leak through the layout — loggers never log them either.
+-->
+<configuration>
+  <property name="LOG_PATTERN"
+    value="%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} level=%-5level logger=%logger{36} thread=%thread correlationId=%X{correlationId:-none} msg=%msg%n%ex"/>
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <pattern>${LOG_PATTERN}</pattern>
+      <charset>utf8</charset>
+    </encoder>
+  </appender>
+  <root level="INFO">
+    <appender-ref ref="CONSOLE"/>
+  </root>
+  <!-- Keep framework noise at INFO; security events (401/403) stay visible. -->
+  <logger name="org.springframework.security" level="INFO"/>
+  <logger name="com.hackerrank.challenge" level="INFO"/>
+</configuration>

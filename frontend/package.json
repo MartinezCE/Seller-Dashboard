@@ -1,0 +1,46 @@
+{
+  "name": "challenge-frontend",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "preinstall": "node scripts/gradle.mjs build -x test",
+    "client": "vite --host 0.0.0.0 --port 3000",
+    "server": "node scripts/gradle.mjs bootRun",
+    "start": "npx concurrently \"npm run server\" \"npm run client\"",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "test-frontend": "vitest run",
+    "test-backend": "node scripts/gradle.mjs test",
+    "test": "npm run test-frontend && npm run test-backend"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.7",
+    "axios": "^1.22.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^7.18.7",
+    "recharts": "^3.11.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/react": "^18.2.66",
+    "@types/react-dom": "^18.2.22",
+    "@vitejs/plugin-react": "^4.2.1",
+    "concurrently": "^8.0.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "jsdom": "^29.1.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.4.5",
+    "typescript-eslint": "^8.75.0",
+    "vite": "^5.2.0",
+    "vitest": "^1.6.0"
+  }
+}

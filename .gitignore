@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.gradle/
+backend/build/
+backend/bin/
+
+# Base H2 generada en runtime
+data/
+
+# Secretos locales (backend/.env.example sí se versiona)
+backend/.env
+
+# Herramientas locales / caches
+.ua/
+.github/modernize/
+.claude/
+*.log

@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+/* Global pointer cursor on every enabled button (menu, logout, etc.), without
+   repeating `cursor-pointer` on each component. Disabled buttons keep the
+   default `not-allowed`/`auto` cursor set by Button.tsx's disabled styles. */
+button:not(:disabled) {
+  cursor: pointer;
+}

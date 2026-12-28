@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es-AR">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!--
+      La CSP restrictiva (Bloque 2.6) se inyecta dinamicamente por
+      `vite-plugin-csp.ts` (ver vite.config.ts), tanto en dev como en build,
+      para poder whitelistear con un hash exacto el unico <script> inline
+      que agrega @vitejs/plugin-react en desarrollo (React Refresh preamble)
+      sin recurrir a 'unsafe-inline'. No agregar aqui un <meta> de CSP a mano.
+    -->
+  <title>Panel del vendedor</title>
+</head>
+
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+
+</html>

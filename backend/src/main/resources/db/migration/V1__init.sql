@@ -1,0 +1,3 @@
+-- Migración inicial del esquema base.
+-- Las tablas de dominio del challenge se agregan en migraciones posteriores (V2, V3, ...).
+-- Este archivo existe para que Flyway tenga al menos una migración válida y no falle al arrancar.
