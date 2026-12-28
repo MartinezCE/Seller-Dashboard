@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { clearStoredToken, getStoredToken, setStoredToken } from '../../../shared/api/httpClient'
 import { fetchCurrentUser, login as loginRequest } from '../api/authApi'
@@ -15,6 +16,7 @@ import { AuthContext, type AuthStatus } from './authContextValue'
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('idle')
   const [user, setUser] = useState<CurrentUser | null>(null)
+  const queryClient = useQueryClient()
 
   useEffect(() => {
     const token = getStoredToken()
@@ -35,19 +37,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const login = useCallback(async (credentials: LoginCredentials) => {
+    // Never reuse cached server data across sessions (it belongs to another seller).
+    queryClient.clear()
     const token = await loginRequest(credentials)
     setStoredToken(token.accessToken)
     const currentUser = await fetchCurrentUser()
     setUser(currentUser)
     setStatus('authenticated')
     return currentUser
-  }, [])
+  }, [queryClient])
 
   const logout = useCallback(() => {
     clearStoredToken()
+    queryClient.clear()
     setUser(null)
     setStatus('unauthenticated')
-  }, [])
+  }, [queryClient])
 
   const value = useMemo(() => ({ status, user, login, logout }), [status, user, login, logout])
 

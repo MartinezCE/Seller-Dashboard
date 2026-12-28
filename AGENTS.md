@@ -6,7 +6,7 @@
 
 Seller Dashboard: una app full stack donde los vendedores ven sus órdenes y responden preguntas de compradores, con métricas básicas de su tienda. Backend Java/Gradle/Spring Boot + frontend React/TypeScript/Vite, corriendo en el entorno de HackerRank.
 
-Leer antes de tocar código: [challenge-meli-seller-dashboard-es.md](challenge-meli-seller-dashboard-es.md) (enunciado completo) y [PROJECT_FILES_INSTRUCTIONS.md](PROJECT_FILES_INSTRUCTIONS.md) (restricciones del entorno).
+Leer antes de tocar código: [docs/challenge-meli-seller-dashboard-es.md](docs/challenge-meli-seller-dashboard-es.md) (enunciado completo) y [PROJECT_FILES_INSTRUCTIONS.md](PROJECT_FILES_INSTRUCTIONS.md) (restricciones del entorno).
 
 ## Estructura de carpetas actual
 
@@ -205,7 +205,7 @@ Todo dato sensible nuevo (credenciales, JWT secret, API keys) va en `backend/.en
 
 **Lista cerrada: no se agregan dependencias fuera de esta lista sin aprobación explícita del usuario. No se sube la versión de Spring Boot (3.2.5) ni de Java (17).**
 
-La instalación es gradual, hito a hito, según [seller-dashboard-meli-PLAN.md](seller-dashboard-meli-PLAN.md). Marcas: ✅ instalado · ⏳ aprobado, pendiente.
+La instalación es gradual, hito a hito, según [plan.md](plan.md). Marcas: ✅ instalado · ⏳ aprobado, pendiente.
 
 ### Backend (`backend/build.gradle`)
 
@@ -344,7 +344,7 @@ Panel de gestión sobrio, **solo Tailwind** (sin librería de componentes ni de 
 - Tarjetas y filtros: una columna en mobile. Tablas: scroll horizontal propio (`overflow-x-auto` en su contenedor), nunca la página entera.
 - Botones y controles táctiles de tamaño cómodo (~40px de alto mínimo); la página nunca tiene scroll horizontal propio.
 
-**Dónde viven estas reglas**: documentadas también en [seller-dashboard-meli-PLAN.md](seller-dashboard-meli-PLAN.md), sección "Bloque 2 → 0. Arquitectura y Estilo del Frontend". Se aplican desde el Bloque 2.1 (login) en adelante; cada feature nueva del Bloque 2 las sigue desde su primer commit, no se dejan para el final.
+**Dónde viven estas reglas**: documentadas también en [plan.md](plan.md), sección "Bloque 2 → 0. Arquitectura y Estilo del Frontend". Se aplican desde el Bloque 2.1 (login) en adelante; cada feature nueva del Bloque 2 las sigue desde su primer commit, no se dejan para el final.
 
 ## Convenciones de capas y errores (Hito 1)
 
@@ -357,7 +357,7 @@ Panel de gestión sobrio, **solo Tailwind** (sin librería de componentes ni de 
 
 ## Auditoría de backend (post Hito 8 / Bloque 2.6)
 
-Auditoría completa de `backend/` contra este documento y el enunciado, resultado en [docs/backend-audit-report.md](docs/backend-audit-report.md). El usuario aprobó 4 de los 9 hallazgos para remediación inmediata (el resto queda documentado en el reporte, sin tocar hasta nueva aprobación):
+Auditoría completa de `backend/` contra este documento y el enunciado, resultado en [docs/BACKEND-AUDIT-REPORT.MD](docs/BACKEND-AUDIT-REPORT.MD). El usuario aprobó 4 de los 9 hallazgos para remediación inmediata (el resto queda documentado en el reporte, sin tocar hasta nueva aprobación):
 
 - **H-1 (corregido, TDD)**: `GET /api/questions?unresolved=false` devolvía la misma cola `OPEN` que `unresolved=true` (bug: ambas ramas del service llamaban al mismo query filtrado). Test escrito primero (`QuestionControllerTest#unresolvedFalseIncludesResolvedQuestionsWithinTheSameWindowAndSellerScope`), confirmado en rojo, corregido agregando `QuestionRepository#findBySellerIdAndCreatedAtAfter` (sin filtro de status) y usándolo en `QuestionService#listSellerQueue` cuando `unresolvedOnly=false`.
 - **M-2 (corregido)**: `NotificationService` tenía lógica duplicada entre `evaluateAndNotify(UUID)` y un método privado equivalente; unificado para que `evaluateAndNotify` cargue la pregunta y delegue en el único método compartido `notifyIfOpen(Question)` (también usado por `retryFailed()`). Sin cambio de comportamiento, verificado con `NotificationServiceTest` en verde.
@@ -412,6 +412,7 @@ Los números de versión finales (MapStruct, `lombok-mapstruct-binding`, springd
 ## Frontend: login y navegación (Bloque 2.1)
 
 - **Sesión**: `AuthProvider` (`features/auth/hooks/AuthContext.tsx`) guarda el usuario actual en memoria y el JWT en `sessionStorage` (vía `shared/api/httpClient.ts`). Al montar, si ya hay un token (ej. refresh de página) revalida contra `GET /api/me`; si falla, limpia el storage y manda a `/login`.
+- **Caché por sesión**: `AuthProvider` hace `queryClient.clear()` en `login` y `logout`, para que datos de un vendedor nunca se vean en la sesión de otro (las claves de TanStack Query no incluyen `sellerId`). No quitarlo.
 - **Cliente HTTP único**: `shared/api/httpClient.ts` es la única instancia de axios de la app; agrega el header `Authorization` en cada request y, ante un `401`, limpia el token y redirige a `/login` (sin que cada feature repita esa lógica).
 - **Rutas** (`app/AppRouter.tsx`): `/login` es la única ruta pública. Todo lo demás pasa por `ProtectedRoute` (exige sesión y, opcionalmente, una lista de roles permitidos — sin sesión → `/login` guardando la ruta de origen; rol no permitido → `/`). `"/"` resuelve con `HomeRedirect` al home de cada rol (`postLoginPathForRole`: `SELLER` → `/metrics`, `OPS` → `/ops/questions`).
 - **Layout** (`app/AppLayout.tsx`): menú lateral agrupado por rol (`app/navConfig.ts`), fijo y contraíble en escritorio (`lg:`+), panel superpuesto (overlay, cierre con click afuera o Escape) en mobile; barra superior con el nombre de la sección actual (`SECTION_TITLES`/`ICONS_BY_PATH` ya cubrían `/ops/questions` y `/ops/sellers` desde este hito, sin cambios en el layout al completar el Bloque 2.5).
@@ -464,7 +465,7 @@ Los números de versión finales (MapStruct, `lombok-mapstruct-binding`, springd
 
 ## Frontend: mejoras UX en listados y detalle de orden
 
-Siete mejoras implementadas de a una (con pausas para verificación en desktop y 375px) sobre pantallas ya existentes de los bloques anteriores. Plan completo en [seller-dashboard-meli-PLAN.md](./seller-dashboard-meli-PLAN.md), sección "9. MEJORAS".
+Siete mejoras implementadas de a una (con pausas para verificación en desktop y 375px) sobre pantallas ya existentes de los bloques anteriores. Plan completo en [plan.md](plan.md), sección "9. MEJORAS".
 
 - **Skeletons** (`shared/components/Skeleton.tsx`): `TableSkeleton`, `CardListSkeleton`, `OrderDetailSkeleton`, `MetricsSkeleton` reemplazan el spinner genérico (`LoadingView`) en toda pantalla con datos remotos. Cada uno tiene la forma de su contenido final (filas de tabla, tarjetas, secciones del detalle) para reducir el salto visual al terminar de cargar.
 - **`totalCount` en órdenes**: `OrderRepository#countBySeller` agrega un `COUNT` con los mismos filtros que `findPageBySeller` (sin el cursor); `OrderService.OrderPage` pasó de `(orders, nextCursor)` a `(orders, nextCursor, totalCount)` — cambio aditivo. El frontend (`OrderPage` en `ordersApi.ts`) ahora puede mostrar "Página X de Y" también en la paginación por cursor, calculando `totalPages` como `ceil(totalCount / PAGE_SIZE)`.
