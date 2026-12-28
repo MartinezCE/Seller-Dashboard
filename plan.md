@@ -600,3 +600,12 @@ Auditoría completa de `backend/` contra [AGENTS.md](AGENTS.md) (convenciones) y
 **No aprobados en esta ronda** (quedan en el reporte, sin tocar): M-3 (`NotificationDeliveryException` nunca se lanza en producción), M-4 (`backend/bin/` parcialmente trackeado en git), L-2 (query nativa de PostgreSQL en `avgResponseTimeSeconds`), L-3 (gap cosmético de Javadoc), L-4 (sin `equals`/`hashCode` en entidades JPA).
 
 **Verificación:** `npm test` desde `frontend/` (corre Vitest + JUnit) — frontend 18 archivos/126 tests en verde, backend `BUILD SUCCESSFUL` (incluye el nuevo test de H-1), sin regresiones. [docs/backend-audit-report.md](docs/backend-audit-report.md) actualizado con el estado de cada ítem (corregido/documentado/no aprobado) y la lista exacta de archivos tocados.
+
+### 9.6. Corrección de bugs (revisión de código) — completo (4/4)
+
+Revisión de código del backend (sin sobreingeniería). Cada hito es mínimo y lleva un test que falla antes del arreglo.
+
+- **Hito BUG-1 — Notificación inmediata sin transacción viva.** `QuestionEscalationListener` corre en `AFTER_COMMIT` y llama a `NotificationService#evaluateAndNotify`, que con `REQUIRED` se unía a la transacción ya cerrada: el registro `Notification` (SENT/FAILED) no se persistía, rompiendo idempotencia y tope de 3 intentos. Arreglo: `@Transactional(REQUIRES_NEW)` en `QuestionEscalationListener#onQuestionEscalated` (no en el service, para no romper su uso dentro de una transacción existente). Test: `NotificationCommitFlowTest` (sin `@Transactional` de clase), visto en rojo antes del arreglo.
+- **Hito BUG-2 — Reevaluación programada con `@Transactional` muerto.** `QuestionReevaluationService#reevaluateOpenQuestions` llamaba a `reevaluateOne` por self-invocation (el proxy no aplica), sin sesión JPA en el hilo del scheduler → `LazyInitializationException` tragada por un `catch` vacío. Arreglo: `TransactionTemplate` (`REQUIRES_NEW`) por pregunta, carga con `findByIdWithOrder` y log del error en vez de silenciarlo.
+- **Hito BUG-3 — Cursor de órdenes inválido devolvía 500.** `OrderService#decodeCursor` dejaba escapar `IllegalArgumentException`/`DateTimeParseException`. Arreglo: cualquier cursor mal formado → `400`.
+- **Hito BUG-4 — Documentación y cierre.** `AGENTS.md` y este plan actualizados; suite backend completa en verde. Efecto colateral: al funcionar el job, `MetricsControllerTest`/`OpsHealthControllerTest` debieron borrar `notifications` antes de `questions` en su limpieza.

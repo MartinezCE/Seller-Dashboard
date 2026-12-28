@@ -65,6 +65,9 @@ class OpsHealthControllerTest {
     private MockMvc mockMvc;
 
     @Autowired
+    private com.hackerrank.challenge.repository.NotificationRepository notificationRepository;
+
+    @Autowired
     private OrderRepository orderRepository;
 
     @Autowired
@@ -100,7 +103,8 @@ class OpsHealthControllerTest {
         cacheManager.getCache(CacheConfig.REVENUE_METRICS_CACHE).clear();
         sellerAId = sellerIdOf(SELLER_A_EMAIL);
         sellerBId = sellerIdOf(SELLER_B_EMAIL);
-        questionRepository.deleteAll();
+        notificationRepository.deleteAll();
+    questionRepository.deleteAll();
         orderRepository.deleteAll();
     }
 

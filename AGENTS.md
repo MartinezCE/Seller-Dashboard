@@ -147,6 +147,7 @@ frontend/
     test/
       setup.ts                                  # jest-dom matchers para Vitest
       renderWithProviders.tsx                   # render con MemoryRouter + QueryClientProvider + AuthProvider
+plan.md / plan-infraestructura-base.md        # plan general (hitos, mejoras, §9.6 bugs) / plan inicial de infraestructura
 docs/adr/0001-jwt-en-sessionstorage.md        # ADR: token en sessionStorage vs cookies
 docs/adr/0002-csp-sin-style-src.md            # ADR: CSP sin default-src/style-src (Bloque 2.6)
 setup.sh                                      # verifica java/gradle/node
@@ -245,7 +246,7 @@ Notas backend:
 
 - Endpoints `/api/orders` (JWT): `GET /api/orders` (paginado por cursor, 20/página por defecto, máx 100; ventana default 30 días; filtros `status`/`buyer`/`from`/`to`), `GET /api/orders/{id}` (detalle), `PATCH /api/orders/{id}/status` (cambio de estado).
   - `buyer`: texto libre, busca por substring case-insensitive en el nombre **o** email del comprador, **o** como prefijo del id de la orden (el código corto que se ve en la tabla: primeros 8 caracteres del UUID) (`OrderRepository#findPageBySeller`, `JOIN o.buyer b ... LOWER(b.fullName) LIKE ... OR LOWER(b.email) LIKE ... OR LOWER(str(o.id)) LIKE ...`), siempre `AND o.sellerId = :sellerId` primero. `OrderService#escapeLikePattern` escapa `%`, `_` y `\` del input del usuario antes de interpolarlo en el patrón `LIKE`, para que nunca se trate como wildcard.
-- Máquina de estados (en el service, no en el DTO): `CREATED → PAID → PREPARING → SHIPPED → DELIVERED`; `CANCELLED` solo antes de `SHIPPED`; `RETURNED` solo después de `DELIVERED`. Transición inválida o conflicto de versión → `409`.
+- Máquina de estados (en el service, no en el DTO): `CREATED → PAID → PREPARING → SHIPPED → DELIVERED`; `CANCELLED` solo antes de `SHIPPED`; `RETURNED` solo después de `DELIVERED`. Transición inválida o conflicto de versión → `409`. Cursor de paginación mal formado → `400`.
 - Toda consulta filtra por `sellerId` del token; orden de otro vendedor → `404`.
 - Montos ARS; fechas zona `America/Argentina/Buenos_Aires`.
 - DTOs records + MapStruct (`unmappedTargetPolicy = ERROR`); entidades nunca expuestas.
@@ -266,6 +267,7 @@ Notas backend:
 - **Canales (Strategy)**: cada canal es un `@Component` que implementa `NotificationChannel` (`name()` + `send(NotificationMessage)`). Hoy solo `EmailLogNotificationChannel` (logea el aviso). **Para agregar uno (Slack/SMS)**: crear la clase, ningún otro cambio — el dispatcher la descubre por el contexto de Spring.
 - **Idempotencia y escalación** (`NotificationService`): registro por `(question, level, channel)`. No se repite un aviso ya **enviado con éxito** ni se avisa un nivel **menor o igual** a uno ya enviado (solo escalar hacia arriba); un envío que **falló** para ese mismo nivel sí se reintenta (un fallo no cuenta como "ya avisado"), hasta **3 intentos**. El mensaje nunca incluye datos del comprador (sin email/teléfono/nombre).
 - **Job programado** (`@Scheduled(fixedRate = 60_000)`): reintenta envíos fallidos (mismo nivel) y reevalúa preguntas `OPEN` de los últimos 30 días, porque el puntaje de espera cambia con el tiempo y una pregunta puede escalar a HIGH/CRITICAL sin un evento nuevo.
+- **Transacciones (corrección de bugs, plan §9.6)**: el listener `AFTER_COMMIT` usa `@Transactional(REQUIRES_NEW)` (la transacción original ya terminó; unirse a ella perdía el registro `Notification`). `QuestionReevaluationService` abre una transacción por pregunta con `TransactionTemplate` (no `@Transactional`: se llamaba a sí mismo y el proxy no aplicaba) y loguea los fallos en vez de tragarlos. Los tests que commitean datos reales (`NotificationCommitFlowTest`) deben limpiar lo que crean; los que borran preguntas deben borrar antes `notifications`.
 - **Sin endpoint público**: las notificaciones son internas; ningún `GET` las dispara (el job es el único que reevalúa).
 
 ## Métricas (Hito 6)

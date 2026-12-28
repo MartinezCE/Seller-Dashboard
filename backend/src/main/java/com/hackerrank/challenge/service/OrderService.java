@@ -54,9 +54,13 @@ public class OrderService {
     OffsetDateTime cursorCreatedAt = null;
     UUID cursorId = null;
     if (cursor != null && !cursor.isBlank()) {
-      String[] parts = decodeCursor(cursor);
-      cursorCreatedAt = OffsetDateTime.parse(parts[0]);
-      cursorId = UUID.fromString(parts[1]);
+      try {
+        String[] parts = decodeCursor(cursor);
+        cursorCreatedAt = OffsetDateTime.parse(parts[0]);
+        cursorId = UUID.fromString(parts[1]);
+      } catch (IllegalArgumentException | java.time.format.DateTimeParseException ex) {
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid cursor");
+      }
     }
 
     String buyerSearch = escapeLikePattern(buyer);

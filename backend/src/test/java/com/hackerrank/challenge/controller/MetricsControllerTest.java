@@ -62,6 +62,9 @@ class MetricsControllerTest {
   private MockMvc mockMvc;
 
   @Autowired
+  private com.hackerrank.challenge.repository.NotificationRepository notificationRepository;
+
+  @Autowired
   private OrderRepository orderRepository;
 
   @Autowired
@@ -98,6 +101,7 @@ class MetricsControllerTest {
     sellerAId = sellerIdOf(SELLER_A_EMAIL);
     sellerBId = sellerIdOf(SELLER_B_EMAIL);
     // Self-contained dataset per test, rolled back at the end.
+    notificationRepository.deleteAll();
     questionRepository.deleteAll();
     orderRepository.deleteAll();
   }

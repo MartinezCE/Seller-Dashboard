@@ -242,6 +242,17 @@ class OrderControllerTest {
   }
 
   @Test
+  void malformedCursorIsRejectedWith400() throws Exception {
+    String token = login(SELLER_A_EMAIL);
+    for (String badCursor : new String[] {"not-a-cursor", "bm90LWEtZGF0ZXx4"}) {
+      mockMvc.perform(get("/api/orders")
+          .param("cursor", badCursor)
+          .header("Authorization", "Bearer " + token))
+          .andExpect(status().isBadRequest());
+    }
+  }
+
+  @Test
   void listOrdersTotalCountReflectsBuyerFilter() throws Exception {
     createBuyerWithOrder("TecnoShop", "Carla Montes Total Count", "carla.montes.totalcount@example.com");
     String token = login(SELLER_A_EMAIL);
